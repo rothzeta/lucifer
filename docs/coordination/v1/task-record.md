@@ -110,3 +110,9 @@ Closed: Herdr workspaces/sessions of luc-01..11-impl, v1-review-1, v1-review-2 (
 - CODE-REVIEW-4 report valid (ruach/code-review-4@c18ef24, reviewed fix-3 6da0d62): 1 BLOCKING C1c (IpcDirectoryPolicy maps every IOException to 'not a directory', hides read-only /tmp cause); optional S8b, TC2, S1c, R1b, S5b, P5 (noreply address plus-tag reveals host name; owner awareness). 11/12 fixes confirmed; R1 split verified as pure move; S5 SHAs match; 401 tests x3. Reviewer closed. Fix cycle 1/2: FIX-4 assigned (fix-4, base ruach/fix-3).
 - FIX-4 handoff valid: ruach/fix-4 code 4d48fce, report da62ae0: C1c,S8b,TC2,S1c,R1b,S5b fixed; 408 tests x3, build 0/0. CODE-REVIEW-5 (focused re-review) assigned.
 - CODE-REVIEW-5 report valid (ruach/code-review-5@8da23be, reviewed fix-4 4d48fce): NO BLOCKING; C1c fixed and reproduced; optional cosmetic C1d (duplicate path in message), R1c (unused using, usings order) left by decision. Reviewer closed. Fix cycles used: 1 of 2. DELIVERY-5 assigned (merge, second history rewrite per AUTH-06/07, push by Coordinator).
+
+## DELIVERY-6 (AUTH-10): Claude co-author trailers removed
+- Implementer report (branch ruach/delivery-6, validated): 112 of 133 commits had Claude/Anthropic co-author trailers; all removed, trees byte-identical, 408 tests pass, build 0 warnings.
+- Coordinator pushed atomically with force-with-lease: master and ruach/lucifer-v1-orchestrator 13224918 -> 452637b2. Verified with ls-remote; 0 trailers remain on origin/master.
+- Not covered: refs/pull/1/head (93c59d2) and old SHAs stay fetchable on GitHub until support purges them; the contributor graph may lag. Local pr-1, master and older ruach/* branches hold old history and must not be pushed.
+- Cleanup: workspace wG0 closed, delivery-6 worktree removed, branch ruach/delivery-6 kept. Private temp directories under the OS temp root remain to be removed.
