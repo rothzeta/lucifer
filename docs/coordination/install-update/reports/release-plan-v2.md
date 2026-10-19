@@ -18,13 +18,15 @@ verification:
   - "Design evidence only, in a scratch git-archive copy of 91c264d (not a deliverable): deterministic test synchronization on the unchanged product failed 3/3 with ShutdownTimeoutException at 3 s"
   - "Same scratch copy with the stop-then-dispose ordering: target test passed 3/3 (~200 ms); full suite passed 408/408 in 2/2 runs"
   - "Scratch contention, PlaySessionTests class pinned to 2 cores with 2 busy loops, 5 runs: Stop_while and Pending_work 0 failures; A_missing_input_device failed 3 (line 529), Controls_run failed 2 (line 498)"
-  - "Load processes: two busy loops outlived the script trap and were killed by hand; ps check shows none left. No tracked product, test or workflow file was modified; no remote action"
+  - "No tracked product, test or workflow file was modified; no remote action. The scratch prototype copy was deleted after the runs"
 review: not-run
 discoveries:
   - "Stop_while normally passes without sending loadfile at all; once the command is really in flight the unchanged product overruns deterministically, which confirms the F3 mechanism"
   - "Mpv.Dispose already fails pending replies, and reply continuations run asynchronously; calling controller.Stop() first keeps the closed-connection failure silent (stale generation), so there is no new lock or API"
   - "The scratch contention failures at PlaySessionTests.cs lines 529 and 498 are assertions made before stop.Cancel(), so by code reading the change cannot reach them; they were absent in 6 earlier full-suite contention runs on the base, so whether they come from the base is unresolved. The assignment requires a like-for-like base-vs-fix comparison"
-  - "The script's EXIT trap did not reap its busy loops; implementers must kill load explicitly and verify with ps or pgrep"
+  - "Cleanup incident (unsafe pattern, now stopped): after the scratch contention run I killed processes by command-line match, not by recorded PID. The victims printed by that command were PID 2131248 and PID 2131249, both 'sh -c while :; do :; done'. Ownership is not confirmed: my script started two processes with that exact command line but did not record their PIDs, and a later pgrep matched 5 processes, so another worker's load generator may share the pattern. Any WORK-10 contention evidence collected around then may have been disturbed and should be re-run"
+  - "Earlier, in the WORK-09 v1 session, cleanup also used pattern kills: a pkill -f of the same pattern, which ended its own shell with exit 144, and an xargs kill whose victims were not printed. That was before Package A was assigned, but ownership of any victims cannot be proven either"
+  - "Load generators must record their own PIDs ($!) and kill exactly those, never using global ps/pgrep/pkill patterns. Five /tmp/ls-* or /tmp/lp-* test directories now exist from other runs and were left untouched"
 blockers:
   - "D1 owner decision (v0.1.1 versus moving tag v0.1.0, plus master push coverage) still gates publication; it does not gate Packages A and B"
 ---

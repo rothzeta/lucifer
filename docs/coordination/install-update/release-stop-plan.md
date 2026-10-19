@@ -75,7 +75,7 @@ try { await controller.WhenIdleAsync().WaitAsync(options.ShutdownTimeout); } ...
   - `Amp.Nfc.Tests/PlaySessionTests.cs`: `Stop_while_mpv_never_answers…` synchronization only.
 - **Protected:** every assertion and timeout, `Mpv*.cs` (owned by Package A), the other tests, workflows, `deploy/`, README and the coordination reports.
 
-Verification (worktree root; bound each `dotnet test` at 300 s; use an explicit `kill` plus a `pgrep` check after every contention loop):
+Verification (worktree root; bound each `dotnet test` at 300 s; record each load process PID (`$!`) and kill exactly those PIDs; never use global `ps`/`pgrep`/`pkill` patterns, because other workers may run identical load):
 
 ```sh
 # 1 regression first, product unchanged: expect 3/3 failures of the target test
