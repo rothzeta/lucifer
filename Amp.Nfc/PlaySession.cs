@@ -123,6 +123,10 @@ static class PlaySession
         finally
         {
             controller.Stop();
+            // Close mpv before waiting: a command already sent fails now instead of holding the stop until
+            // its reply deadline. Stop comes first, so that failure is superseded and not reported as an
+            // album outcome.
+            mpv.Dispose();
             try
             {
                 await controller.WhenIdleAsync().WaitAsync(options.ShutdownTimeout);

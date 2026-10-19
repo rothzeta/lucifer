@@ -189,7 +189,8 @@ public class PlaySessionTests : IDisposable
         var options = Options(ChildScript());
         ServeSocketLater();
         using var stop = new CancellationTokenSource();
-        var loading = new TaskCompletionSource();
+        var handlerSet = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var received = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         // Real mpv wrapper does the IPC: the applier commits through a real Mpv connection.
         var reader = new ScriptedReader { Script = _ => Tag() };
 
@@ -199,7 +200,7 @@ public class PlaySessionTests : IDisposable
             {
                 return new FakeApplier(commit: async ct =>
                 {
-                    loading.TrySetResult();
+                    await handlerSet.Task; // the peer is silent for loadfile before it is sent
                     await mpv.LoadAlbumAsync(["http://stream.example.test/1"], ct);
                 });
             },
@@ -208,8 +209,14 @@ public class PlaySessionTests : IDisposable
         // Wait for the peer, then make it silent for loadfile.
         await ReadPid();
         var p = await WaitForPeer();
-        p.Handler = (req, conn) => Task.FromResult(req.Name == "loadfile");
-        await loading.Task.WaitAsync(TimeSpan.FromSeconds(10));
+        p.Handler = (req, conn) =>
+        {
+            if (req.Name != "loadfile") return Task.FromResult(false);
+            received.TrySetResult();
+            return Task.FromResult(true); // deliberately never answered
+        };
+        handlerSet.SetResult();
+        await received.Task.WaitAsync(TimeSpan.FromSeconds(10)); // loadfile is unanswered at the peer
         var pid = await ReadPid();
 
         var clock = Stopwatch.StartNew();
