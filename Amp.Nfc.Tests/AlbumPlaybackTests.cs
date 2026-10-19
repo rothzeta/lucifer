@@ -552,7 +552,9 @@ public class AlbumPlaybackTests : IDisposable
     [Fact]
     public async Task Transport_is_serialized_with_album_replacement()
     {
-        var rig = await BuildAsync();
+        // The reply deadline is the production one: this test stalls a reply on purpose and must
+        // exercise serialization, not the 300 ms test deadline.
+        var rig = await BuildAsync(timeouts: Fast with { Reply = TimeSpan.FromSeconds(5) });
         await PlayA(rig);
         var inner = rig.Peer.Handler!;
         var midway = new TaskCompletionSource();
@@ -573,7 +575,7 @@ public class AlbumPlaybackTests : IDisposable
         await Task.Delay(100);
         Assert.False(transport.IsCompleted);
         go.SetResult();
-        await transport;
+        Assert.Equal(TransportOutcome.Applied, await transport);
         await rig.Controller.WhenIdleAsync();
 
         var requests = rig.Peer.Requests.ToList();
