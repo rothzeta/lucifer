@@ -21,7 +21,8 @@ blockers: []
 destination_before: 5c5c375ad3c6ade80e902537e561d2dd38c3c552
 candidate_revision: acd311177944e3a4dc5b9ab93544453fe405eeb6
 tested_revision: 7005bc494635a37efd8ce23fc6cd66b7b89d322b
-reviewed_revision: acd311177944e3a4dc5b9ab93544453fe405eeb6
+reviewed_revision: 7005bc494635a37efd8ce23fc6cd66b7b89d322b
+review_evidence_revision: acd311177944e3a4dc5b9ab93544453fe405eeb6
 delivered_revision: 3dc0a34139a11a8092be120b0f774777ca8f1cdb
 
 # CI fixture delivery report
