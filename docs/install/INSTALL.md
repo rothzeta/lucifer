@@ -13,7 +13,11 @@ Target architecture is not chosen here. Determine it on the Pi (LUC-08) and buil
 
 ## 0. One-line install from GitHub Releases (recommended)
 
-Prebuilt packages for both userland RIDs are attached to each GitHub Release of the repository (see "Publishing a release" below). Nothing is built or copied by hand. On the Pi:
+Prebuilt packages for both userland RIDs are attached to each GitHub Release of the repository (see "Publishing a release" below). Nothing is built or copied by hand.
+
+> **Not yet available (2 December 2026):** no GitHub Release has been published; the release workflow failed on `v0.1.0` and `v0.1.1`. The commands below fail until a new release is tagged from master. Until then, build an archive with `deploy/publish.sh` and install it offline (sections 1 and 3).
+
+On the Pi:
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/rothzeta/lucifer/master/install.sh | sudo bash

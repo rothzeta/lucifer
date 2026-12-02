@@ -10,8 +10,12 @@ The first device is planned as a Raspberry Pi 3B with a PN532 V3 reader behind a
 
 ## Status
 
-- **v1 software is delivered** (branch `ruach/lucifer-v1-orchestrator`): reader ownership, tag writer, catalogue, Navidrome playback, transport controls, recovery and shutdown policy, and packaging with a systemd unit. The build has 0 errors (2 known CA1416 warnings in the test project) and 390 automated tests pass, using fakes and fixtures only.
-- **v1 is not complete.** Device acceptance is open: nothing has been installed or run on a Pi, with the real reader, a real mpv, a DAC or a live Navidrome. The device baseline (LUC-08) and release gate (LUC-12) are pending. The pass/fail record is [blackboards/ACCEPTANCE.md](blackboards/ACCEPTANCE.md); automated passes there are not device passes.
+As of 2 December 2026 ([state review](docs/reviews/2026-12-02-state-review.md)):
+
+- **v1 software is done and on `master`**: reader ownership, tag writer, catalogue, Navidrome playback, transport controls, recovery and shutdown policy, packaging with a systemd unit, a GitHub Releases installer and `lucifer update`. Software tasks LUC-01 to LUC-07 and LUC-10 are done; LUC-09 (controls) and LUC-11 (package and install) are partial. The build has 0 errors and 409 automated tests pass, using fakes and fixtures only; CI on master is green.
+- **v1 is not complete.** Nothing has been installed or run on a Pi, with the real reader, a real mpv, a DAC or a live Navidrome. **No acceptance case is verified on hardware.** The device baseline (LUC-08) and the release gate (LUC-12) are not started. The pass/fail record is [blackboards/ACCEPTANCE.md](blackboards/ACCEPTANCE.md); automated passes there are not device passes.
+- **No GitHub Release exists yet.** The release workflow failed on tags `v0.1.0` and `v0.1.1`, so the one-line `install.sh` installation and online `lucifer update` cannot work until a new release is tagged from master. In the meantime, build a package with `deploy/publish.sh` and install it offline.
+- Known gaps before the device run (details in the state review): the idle reader health probe reads a cached firmware version and so always reports healthy; mpv output is fully silenced; mpv runs without gapless or prefetch flags; a failed stream start is not retried while the tag stays on the reader.
 
 Statements below marked *planned* or *unverified* come from the repository's planning documents, not from a measured device.
 
@@ -182,13 +186,13 @@ Supervisor policy (exit 1 so systemd restarts the group; a restart rescans, and 
 - the mpv process it started exits, or its IPC connection is lost;
 - the reader reports transport faults continuously (at least 20 over at least 10 s), or an explicit idle health probe (PN532 firmware query, every 60 s while no tag is present) fails 3 times in a row.
 
-Not fatal: a long idle period with no tag, transient Navidrome/network/album failures (retried within bounded attempts, then suppressed until the tag is presented again), and failed stream loads. The PN532 binding can return null for some transport failures, so only the health probe can catch those. Policy thresholds are code defaults, not options. Unplug/replug behaviour and systemd recovery are not yet verified on a device (LUC-08, LUC-12).
+Not fatal: a long idle period with no tag, transient Navidrome/network/album failures (retried within bounded attempts, then suppressed until the tag is presented again), and failed stream loads. The PN532 binding can return null for some transport failures, so only the health probe can catch those. **Known defect:** the probe currently reads a firmware version that the binding cached at startup, so it never fails and cannot catch them yet ([state review S01](docs/reviews/2026-12-02-state-review.md#s01-the-idle-reader-health-probe-never-touches-the-reader)). Policy thresholds are code defaults, not options. Unplug/replug behaviour and systemd recovery are not yet verified on a device (LUC-08, LUC-12).
 
 ## Packaging and installation
 
 `deploy/publish.sh --rid linux-arm64|linux-arm [--version V] [--out dir]` builds a self-contained, versioned archive plus a SHA-256 file. The RID must match the Pi's userland (`dpkg --print-architecture`: `arm64` gives `linux-arm64`, `armhf` gives `linux-arm`), which is not yet recorded (LUC-08). The archive holds `bin/` (app, the `lucifer` command and `lucifer-maint`), `libexec/lucifer-install` (private engine), `config/` examples, `systemd/`, `udev/`, `VERSION`, `RID` and INSTALL.md.
 
-One-line installation from GitHub Releases (prebuilt, no build or copying; needs a published release, see INSTALL.md): `curl -fsSL https://raw.githubusercontent.com/rothzeta/lucifer/master/install.sh | sudo bash`, later `sudo lucifer update` (and `sudo lucifer rollback`, `lucifer list`). Pushing a `v*` tag runs `.github/workflows/release.yml`, which attaches the packages. `deploy/test-lucifer-bootstrap.sh` tests this against a local fake server.
+One-line installation from GitHub Releases (prebuilt, no build or copying; **needs a published release, and none exists yet**, see [Status](#status)): `curl -fsSL https://raw.githubusercontent.com/rothzeta/lucifer/master/install.sh | sudo bash`, later `sudo lucifer update` (and `sudo lucifer rollback`, `lucifer list`). Pushing a `v*` tag runs `.github/workflows/release.yml`, which attaches the packages. `deploy/test-lucifer-bootstrap.sh` tests this against a local fake server.
 
 For offline use, on the Pi `sudo lucifer update <archive>` (first installation from an unpacked archive: `sudo libexec/lucifer-install install <archive>`; the engine is `deploy/lucifer-install`, packaged privately as `libexec/lucifer-install`) installs a local archive and its `.sha256`, preserves configuration, catalogue, input map and earlier releases, and restores the previous release if an update fails; `lucifer list` shows releases. Usage and failure semantics: [INSTALL.md](docs/install/INSTALL.md). Real-Pi installation is unverified; `deploy/test-lucifer-install.sh` and `deploy/test-lucifer-command.sh` cover it with stubs only.
 
@@ -250,13 +254,13 @@ Paste the results into [blackboards/ACCEPTANCE.md](blackboards/ACCEPTANCE.md) (r
 | `catalogue.example.json`, `input-map.example.json` | Example catalogue and input map (placeholders). |
 | `deploy/` | `publish.sh`, `lucifer` (command), `lucifer-install` (private engine), `lucifer.service`, `lucifer-maint`, env, udev and tmpfiles examples, maintenance script test. |
 | `docs/install/INSTALL.md` | Pi installation, update, roll-back, uninstall. |
-| `docs/reviews/` | Source review. |
-| `docs/coordination/v1/` | Engineering coordination records. |
+| `docs/reviews/` | Source review (October) and state review (December). |
+| `docs/coordination/` | Engineering coordination records (`v1/`, `install-update/`). |
 | `BLACKBOARD.md`, `blackboards/` | Plan, decisions and per-area task boards; `ACCEPTANCE.md` is the release evidence record. |
-| `.github/workflows/ci.yml` | CI build and tests. |
+| `.github/workflows/` | CI build and tests (`ci.yml`); release packages on `v*` tags (`release.yml`). |
 
 ## Project records
 
-- [v1 blackboard](BLACKBOARD.md) (goal, decisions, execution plan) and the [source review](docs/reviews/2026-10-17-v1-review.md).
+- [v1 blackboard](BLACKBOARD.md) (goal, decisions, execution plan), the [source review](docs/reviews/2026-10-17-v1-review.md) and the [state review and next steps](docs/reviews/2026-12-02-state-review.md).
 - [Tags and catalogue](blackboards/TAGS.md), [Playback](blackboards/PLAYBACK.md), [Device and release](blackboards/DEVICE.md), [Acceptance cases and results](blackboards/ACCEPTANCE.md).
 - Coordination: [task record](docs/coordination/v1/task-record.md) (units, reviews, delivery, authority) and per-task assignments and reports under `docs/coordination/v1/<TASK>/`.

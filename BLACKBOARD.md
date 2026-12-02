@@ -3,9 +3,9 @@ id: lucifer
 type: project
 status: active
 priority: P1
-updated: "2026-10-17"
+updated: "2026-12-02"
 focus: "Complete a reliable NFC album player on the existing Pi"
-next: [LUC-08, LUC-09, LUC-11, LUC-12]
+next: [LUC-08, LUC-11, LUC-09, LUC-12]
 blocked_by: []
 related: [lucifer-tags, lucifer-playback, lucifer-device]
 ---
@@ -16,17 +16,26 @@ related: [lucifer-tags, lucifer-playback, lucifer-device]
 
 Program an NFC object for an album. Place it on the reader. Hear that exact album from Navidrome through the FiiO K5 Pro. Add another album without editing C#. Operate the device after a reboot and recover from routine failures.
 
-The core playback path is present in source. V1 is complete when the [acceptance record](blackboards/ACCEPTANCE.md) contains passing evidence for the release candidate.
+The software for every task is present on `master`. V1 is complete when the [acceptance record](blackboards/ACCEPTANCE.md) contains passing evidence for the release candidate.
 
 ## Attention
 
-1. Start **LUC-08** on the real Pi. Confirm the current hardware path and installed OS. This determines whether the remaining work is software completion or hardware diagnosis.
-2. Start **LUC-01** to make the writer a usable command.
-3. Start **LUC-05** to fix mpv reply handling.
-4. Complete **LUC-04** before judging scan reliability. The current loop both suppresses retries after failure and rearms after a single uncertain read.
-5. Keep implementation changes small. Extract responsibilities while fixing behaviour.
+State on 2 December 2026: the v1 software is done and on `master`; nothing has run on the Pi. See the [state review](docs/reviews/2026-12-02-state-review.md) for findings and the ordered next steps.
 
-**Review baseline:** `f49202a22613ff87320568ab0fe55fe90012de21`, 17 October 2026. See the [source review](docs/reviews/2026-10-17-v1-review.md).
+| Task | State |
+| --- | --- |
+| LUC-01 to LUC-07, LUC-10 | Done (software, automated evidence only) |
+| LUC-09 controls, LUC-11 package and install | Partial |
+| LUC-08 physical baseline, LUC-12 release gate | Not started |
+
+Acceptance: 0 of 23 cases verified on hardware. No GitHub Release exists (the release workflow failed on `v0.1.0` and `v0.1.1`), so the documented `install.sh` path does not work yet.
+
+1. **LUC-08 on the real Pi (owner).** Record the inventory and one source-to-audio run. This decides whether the remaining work is polish or hardware diagnosis, and selects `linux-arm64` or `linux-arm`.
+2. Fix the known gaps: a real reader health probe (the current one reads a cached firmware version and is always healthy), mpv diagnostics and gapless flags, the controller input map. Decide on the unmerged shutdown-latency fix `8e016b7` and on a stream-start retry (owner).
+3. Tag a release from green master (owner decides the version) and confirm the six release assets.
+4. Install from the release on the Pi, then run LUC-12 (owner).
+
+**Review baselines:** `f49202a` (source review, 17 October 2026, [review](docs/reviews/2026-10-17-v1-review.md)); `3dc0a34` (state review, 2 December 2026, [review](docs/reviews/2026-12-02-state-review.md)).
 
 ## Active boards
 
@@ -111,14 +120,15 @@ Use the existing estimate of 5–8 focused implementation sessions plus device c
 
 | Signal | Current evidence |
 | --- | --- |
-| NFC to Navidrome to mpv flow | Implemented in source; current target run pending |
-| Programmed identity | NDEF text with a release UUID |
-| Album registration | Two compiled mappings |
-| Writer delivery | Source present; runnable command pending |
+| NFC to Navidrome to mpv flow | Implemented on master; never run on the target |
+| Programmed identity | NDEF text with a release UUID; codec and verified writer done, no real tag written |
+| Album registration | External catalogue file (`catalogue.json`); a third album needs no rebuild |
+| Writer delivery | `tag write --release <uuid>` command, verified read-back |
 | Controls | Transport policy and evdev adapter implemented; no default key codes; real controller events and mapping pending on the device |
-| Build and tests | Delivered revision 7dd4cf8 (source = reviewed 4bcca29): 0 build errors, 390 tests pass (fakes and stubs). Earlier note: initial review ran no build. Planning workspace has .NET SDK 10.0.110; build and application tests remain unrun. mpv and target devices are unavailable here. |
-| Device release | No target acceptance evidence recorded. LUC-08 blocked on Pi access; software candidate delivered on ruach/lucifer-v1-orchestrator; linux-arm64 and linux-arm packages build here |
-| Completion estimate | Planning judgement: about 5–8 focused implementation sessions plus device checks, if LUC-08 confirms the physical chain works |
+| Build and tests | `master` `3dc0a34` (code): 0 build errors, 409 tests pass (fakes and fixtures); CI run 39622509097 green, including the shell suites and both packages |
+| Release | No GitHub Release; release workflow failed on `v0.1.0` and `v0.1.1`. A new tag from master is needed before `install.sh` or `lucifer update` work |
+| Device release | No target acceptance evidence. LUC-08 not started (needs the owner with the Pi) |
+| Completion estimate | Re-estimate after LUC-08; the state review sizes the remaining work at half a day of baseline, 2–3 hours of installation and one day of acceptance on the device, plus 1–2 fix sessions, if the physical chain works |
 
 ## Definition of done
 
@@ -145,6 +155,7 @@ The writing uses short procedural statements inspired by the previously selected
 
 ## Recent changes
 
+- 2 December 2026: State review (docs/reviews/2026-12-02-state-review.md). `master` made canonical at `0ac5e1a`; status documents corrected (409 tests, no release, no device evidence); reader-probe, install-path, mpv-diagnostics, gapless and stream-retry findings recorded with ordered next steps and branch cleanup.
 - 17 October 2026: Orchestrator delivered the v1 software candidate (LUC-01 to LUC-07, LUC-10, packaging parts of LUC-11, controls software of LUC-09) onto ruach/lucifer-v1-orchestrator at 7dd4cf8 after independent review; device evidence and LUC-08/09/11/12 completion remain open. See docs/coordination/v1/task-record.md.
 - 17 October 2026: Recovered the physical album concept and current software direction.
 - 17 October 2026: Reviewed the first repository commit and the relevant official protocols.
